@@ -1,0 +1,86 @@
+vllm:
+  base_url: "http://localhost:8000"
+  model: "Qwen/Qwen2.5-3B-Instruct"
+  api_key_env: "token-abc123"
+  # Enable deterministic tools (tool parser must match model/template).
+  enable_tool_calling: true
+
+sampling:
+  temperature: 0.2
+  top_p: 0.95
+  max_tokens: 256
+  seed: 11
+
+game:
+  width: 10
+  height: 10
+  islands:
+    - [1, 2]
+    - [5, 1]
+    - [8, 3]
+    - [3, 4]
+    - [1, 5]
+    - [8, 6]
+    - [3, 7]
+    - [5, 7]
+  max_turns: 25
+
+experiment:
+  # Used by non-training modes; kept small for smoke runs.
+  episodes: 2
+  seed: 7
+
+logging:
+  output_dir: "artifacts"
+
+rl:
+  mode_default: "train_rl"
+  run_profile_default: "mirror_self_play"
+  algorithm: "grpo"
+  mixed_precision: "bf16-mixed"
+  base_model: "Qwen/Qwen2.5-3B-Instruct"
+  artifacts_dir: "artifacts/rl"
+  trained_adapter_dir: "artifacts/rl/adapter"
+  merged_model_dir: "artifacts/rl/merged_model"
+  success_win_rate_delta: 0.10
+  sft:
+    epochs: 1
+    learning_rate: 1.0e-5
+    batch_size: 2
+  grpo:
+    group_size: 2
+    learning_rate: 5.0e-6
+    # With eval_every_steps=1 and episodes_per_iteration=1 -> 2 iterations, 2 episodes total.
+    steps: 2
+    generation_max_tokens: 96
+    temperature: 0.7
+    top_p: 0.95
+  rollout:
+    episodes_per_iteration: 1
+    max_turns: 80
+    eval_every_steps: 1
+    eval_episodes: 2
+    eval_every_iterations: 1
+    early_stop_patience_evals: 3
+    replay_mix_ratio: 0.0
+    replay_buffer_size: 64
+    runtime_lora_enabled: true
+    runtime_lora_name: "learner_live"
+    runtime_lora_load_inplace: true
+    runtime_lora_timeout_s: 30
+  reward_weights:
+    terminal_win: 1.0
+    terminal_loss: -1.0
+    illegal_proposal: -0.25
+    self_damage: -0.5
+    enemy_damage: 0.2
+    arbiter_intervention: -0.1
+    captain_tiebreak_turn: -0.05
+    fallback_turn: -0.15
+    faster_win_bonus: 0.25
+  opponent_pool:
+    latest_weight: 0.5
+    older_weight: 0.3
+    baseline_weight: 0.2
+    snapshot_every_updates: 500
+    max_checkpoints: 12

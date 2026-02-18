@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sonar-llm"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.116.1",
+    "langchain>=1.2.10",
+    "langchain-openai>=1.1.9",
+    "langgraph>=1.0.8",
+    "PyYAML>=6.0.2",
+    "uvicorn>=0.35.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "playwright>=1.58.0",
+    "pytest>=8.0",
+]
+rl = [
+    "accelerate>=1.11.0",
+    "datasets>=4.1.0",
+    "peft>=0.17.1",
+    "torch>=2.8.0",
+    "transformers>=4.56.0",
+    "trl>=0.23.1",
+]
+
+[project.scripts]
+sonar-llm-run = "sonar_llm.run:main"
+sonar-llm-server = "sonar_llm.server:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["sonar_llm*"]
+exclude = ["tests*", "configs*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

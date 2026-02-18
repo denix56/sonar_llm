@@ -1,0 +1,95 @@
+vllm:
+  base_url: "http://localhost:8000"
+  model: "Qwen/Qwen2.5-3B-Instruct"
+  api_key_env: "token-abc123"
+  # Enable deterministic tools (tool parser must match model/template).
+  enable_tool_calling: true
+  # Optional trained serving endpoint for run_trained mode.
+  # trained_base_url: "http://localhost:8001"
+  # trained_model: "artifacts/rl/merged_model"
+  # trained_api_key_env: "token-abc123"
+
+sampling:
+  temperature: 0.2
+  top_p: 0.95
+  max_tokens: 512
+  seed: 11
+
+game:
+  width: 10
+  height: 10
+  # ALPHA-2 map (A1..J10 -> zero-based [x, y])
+  islands:
+    - [1, 2]  # B3
+    - [5, 1]  # F2
+    - [8, 3]  # I4
+    - [3, 4]  # D5
+    - [1, 5]  # B6
+    - [8, 6]  # I7
+    - [3, 7]  # D8
+    - [5, 7]  # F8
+  max_turns: 80
+
+experiment:
+  episodes: 10
+  seed: 7
+
+logging:
+  output_dir: "artifacts"
+
+rl:
+  mode_default: "no_rl"
+  run_profile_default: "mirror_self_play"
+  algorithm: "grpo"
+  mixed_precision: "bf16-mixed"
+  base_model: "Qwen/Qwen2.5-3B-Instruct"
+  artifacts_dir: "artifacts/rl"
+  trained_adapter_dir: "artifacts/rl/adapter"
+  merged_model_dir: "artifacts/rl/merged_model"
+  success_win_rate_delta: 0.10
+  sft:
+    epochs: 1
+    learning_rate: 1.0e-5
+    batch_size: 2
+  grpo:
+    group_size: 4
+    learning_rate: 5.0e-6
+    # Balanced preset: deeper training on 1 GPU (12 iterations at 24 steps each).
+    steps: 288
+    generation_max_tokens: 192
+    temperature: 0.7
+    top_p: 0.95
+  rollout:
+    # Balanced preset: enough signal per iteration without "quality" runtime.
+    episodes_per_iteration: 32
+    max_turns: 80
+    eval_every_steps: 24
+    eval_episodes: 5
+    # Periodic evaluation and early stopping.
+    eval_every_iterations: 10
+    early_stop_patience_evals: 3
+    # Mix latest trajectories with strong historical samples.
+    replay_mix_ratio: 0.35
+    replay_buffer_size: 4000
+    # Hot-load latest LoRA adapter into vLLM between iterations.
+    runtime_lora_enabled: true
+    runtime_lora_name: "learner_live"
+    runtime_lora_load_inplace: true
+    runtime_lora_timeout_s: 30
+  reward_weights:
+    terminal_win: 1.0
+    terminal_loss: -1.0
+    illegal_proposal: -0.25
+    self_damage: -0.5
+    enemy_damage: 0.2
+    arbiter_intervention: -0.1
+    # Bonus when this run wins faster than its own previous best win turn count.
+    faster_win_bonus: 0.25
+  opponent_pool:
+    # Pool mix policy: 50% latest previous, 30% older pool, 20% baseline.
+    latest_weight: 0.5
+    older_weight: 0.3
+    baseline_weight: 0.2
+    # Snapshot cadence for opponent pool growth.
+    snapshot_every_updates: 500
+    max_checkpoints: 12
